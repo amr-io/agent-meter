@@ -1,0 +1,5 @@
+bucket       = "<your_bucket_name>"
+key          = "your_key"
+region       = "your_region"
+use_lockfile = true
+encrypt      = true
