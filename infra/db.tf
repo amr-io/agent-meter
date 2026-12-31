@@ -1,8 +1,8 @@
 resource "aws_dynamodb_table" "quotas" {
   name         = "${var.project_name}-quotas"
   billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "pk" # provider#email
-  range_key    = "sk"
+  hash_key     = "pk"
+  range_key    = "sk" # provider#email
 
   attribute {
     name = "pk"
