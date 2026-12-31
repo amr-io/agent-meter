@@ -1,3 +1,4 @@
+data "aws_caller_identity" "this" {}
 resource "aws_ssm_parameter" "dashboard_token" {
   name             = "/${var.project_name}/dashboard_token"
   type             = "SecureString"
@@ -26,7 +27,7 @@ data "aws_ami" "ubuntu" {
 
 resource "aws_instance" "main" {
   ami                                  = data.aws_ami.ubuntu.id
-  instance_type                        = "t4g.nano"
+  instance_type                        = "t4g.micro"
   instance_initiated_shutdown_behavior = "stop"
   vpc_security_group_ids               = [aws_security_group.sg.id]
   subnet_id                            = aws_subnet.public_subnet.id
@@ -51,7 +52,7 @@ resource "aws_instance" "main" {
   }
 
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, associate_public_ip_address]
   }
 }
 

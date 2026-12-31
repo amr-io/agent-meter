@@ -22,6 +22,25 @@ data "aws_iam_policy_document" "poller" {
     ]
     resources = [aws_dynamodb_table.quotas.arn]
   }
+  statement {
+    sid    = "AllowEC2SessionsParameterAccess"
+    effect = "Allow"
+    actions = [
+      "ssm:GetParameter",
+      "ssm:PutParameter",
+      "ssm:GetParametersByPath"
+    ]
+    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.this.account_id}:parameter/${var.project_name}/sessions/*"]
+  }
+  statement {
+    sid    = "AllowEC2WebhookParameterAccess"
+    effect = "Allow"
+    actions = [
+      "ssm:GetParameter",
+      "ssm:GetParametersByPath"
+    ]
+    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.this.account_id}:parameter/${var.project_name}/webhooks/*"]
+  }
 }
 
 resource "aws_iam_role" "poller" {
@@ -92,7 +111,7 @@ resource "aws_iam_role" "lambda" {
 }
 
 resource "aws_iam_role_policy" "lambda" {
-  name   = "${var.project_name}-LambdaDynamoDBAccess"
+  name   = "${var.project_name}-LambdaAccess"
   role   = aws_iam_role.lambda.id
   policy = data.aws_iam_policy_document.lambda.json
 }
