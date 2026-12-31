@@ -1,5 +1,12 @@
 data "aws_availability_zones" "azs" { state = "available" }
 
+locals {
+  egress_ports = {
+    http  = 80
+    https = 443
+  }
+}
+
 resource "aws_vpc" "main" {
   cidr_block = "10.0.0.0/16"
 
@@ -19,6 +26,7 @@ resource "aws_subnet" "public_subnet" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = "10.0.0.0/24"
   availability_zone       = data.aws_availability_zones.azs.names[0]
+  map_public_ip_on_launch = false
 
   tags = {
     Name = "${var.project_name}-public-subnet-${data.aws_availability_zones.azs.names[0]}"
@@ -50,13 +58,13 @@ resource "aws_route_table_association" "public_subnet_association" {
   route_table_id = aws_route_table.public_rtb.id
 }
 
-resource "aws_vpc_endpoint" "s3" {
+resource "aws_vpc_endpoint" "dynamodb" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  service_name      = "com.amazonaws.${var.aws_region}.dynamodb"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = [aws_route_table.public_rtb.id]
   tags = {
-    Name = "${var.project_name}-s3-endpoint"
+    Name = "${var.project_name}-dynamodb-endpoint"
   }
 }
 
@@ -70,10 +78,11 @@ resource "aws_security_group" "sg" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "egress" {
-  description       = "Allow HTTPS outbound traffic"
+  for_each          = local.egress_ports
+  description       = "Allow ${upper(each.key)} outbound traffic"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   security_group_id = aws_security_group.sg.id
-  from_port         = 443
-  to_port           = 443
+  from_port         = each.value
+  to_port           = each.value
 }
