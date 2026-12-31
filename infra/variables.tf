@@ -8,3 +8,10 @@ variable "project_name" {
   description = "Project name for resources names prefix"
   default     = "agent-meter"
 }
+
+variable "dashboard_token" {
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  description = "Token for the dashboard"
+}
