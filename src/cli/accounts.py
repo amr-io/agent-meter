@@ -18,6 +18,10 @@ from botocore.exceptions import ClientError
 SLUG_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,64}$")
 TOKEN_REL_PATH = Path(
     ".gemini/antigravity-cli/antigravity-oauth-token-unified")
+PARAM_TAGS = [
+    {"Key": "Project", "Value": "agent-meter"},
+    {"Key": "ManagedBy", "Value": "cli"},
+]
 
 
 def find_agy() -> str:
@@ -110,7 +114,8 @@ def cmd_add(args: argparse.Namespace, ssm, _ddb) -> None:
             Value=raw,
             Type="SecureString",
             Overwrite=False,
-            Description=f"agy account for {email} (tier: {tier})"
+            Description=f"agy account for {email} (tier: {tier})",
+            Tags=PARAM_TAGS,
         )
     except ClientError as e:
         if e.response["Error"]["Code"] == "ParameterAlreadyExists":
@@ -150,6 +155,11 @@ def cmd_update(args: argparse.Namespace, ssm, _ddb) -> None:
         Type="SecureString",
         Overwrite=True,
         Description=f"agy account for {new_email} (tier: {tier})"
+    )
+    ssm.add_tags_to_resource(
+        ResourceType="Parameter",
+        ResourceId=parameter_name,
+        Tags=PARAM_TAGS,
     )
 
     print(
