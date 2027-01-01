@@ -29,9 +29,9 @@ resource "aws_lambda_function" "dashboard" {
 
   environment {
     variables = {
-      TABLE_NAME       = aws_dynamodb_table.quotas.name
-      INSTANCE_ID      = aws_instance.main.id
-      TOKEN_PARAM_NAME = aws_ssm_parameter.dashboard_token.name
+      TABLE_NAME           = aws_dynamodb_table.quotas.name
+      POLLER_FUNCTION_NAME = aws_lambda_function.poller.function_name
+      TOKEN_PARAM_NAME     = aws_ssm_parameter.dashboard_token.name
     }
   }
 

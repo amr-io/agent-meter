@@ -1,71 +1,3 @@
-# ============== EC2 ==============
-data "aws_iam_policy_document" "poller_assume_role" {
-  statement {
-    sid     = "AllowEC2AssumeRole"
-    effect  = "Allow"
-    actions = ["sts:AssumeRole"]
-    principals {
-      type        = "Service"
-      identifiers = ["ec2.amazonaws.com"]
-    }
-  }
-}
-
-data "aws_iam_policy_document" "poller" {
-  statement {
-    sid    = "AllowEC2WriteDynamoDB"
-    effect = "Allow"
-    actions = [
-      "dynamodb:PutItem",
-      "dynamodb:UpdateItem",
-      "dynamodb:GetItem"
-    ]
-    resources = [aws_dynamodb_table.quotas.arn]
-  }
-  statement {
-    sid    = "AllowEC2SessionsParameterAccess"
-    effect = "Allow"
-    actions = [
-      "ssm:GetParameter",
-      "ssm:PutParameter",
-      "ssm:GetParametersByPath"
-    ]
-    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.this.account_id}:parameter/${var.project_name}/sessions/*"]
-  }
-  statement {
-    sid    = "AllowEC2WebhookParameterAccess"
-    effect = "Allow"
-    actions = [
-      "ssm:GetParameter",
-      "ssm:GetParametersByPath"
-    ]
-    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.this.account_id}:parameter/${var.project_name}/webhooks/*"]
-  }
-}
-
-resource "aws_iam_role" "poller" {
-  name               = "${var.project_name}-poller"
-  assume_role_policy = data.aws_iam_policy_document.poller_assume_role.json
-}
-
-resource "aws_iam_role_policy" "poller" {
-  name   = "${var.project_name}-PollerAccess"
-  role   = aws_iam_role.poller.id
-  policy = data.aws_iam_policy_document.poller.json
-}
-
-resource "aws_iam_role_policy_attachment" "poller_ssm" {
-  role       = aws_iam_role.poller.id
-  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
-}
-
-resource "aws_iam_instance_profile" "poller" {
-  name = "${var.project_name}-poller"
-  role = aws_iam_role.poller.name
-}
-
-
-# ============== lambda ==============
 data "aws_iam_policy_document" "lambda_assume_role" {
   statement {
     sid     = "AllowLambdaAssumeRole"
@@ -77,6 +9,7 @@ data "aws_iam_policy_document" "lambda_assume_role" {
     }
   }
 }
+# ============== Dashboard Lambda ==============
 
 data "aws_iam_policy_document" "lambda" {
   statement {
@@ -193,6 +126,18 @@ data "aws_iam_policy_document" "ci" {
       "ecr:PutImage"
     ]
     resources = [aws_ecr_repository.poller.arn]
+  }
+  statement {
+    sid    = "AllowDeployPollerLambda"
+    effect = "Allow"
+    actions = [
+      "lambda:GetFunctionConfiguration",
+      "lambda:UpdateFunctionCode",
+      "lambda:GetFunction"
+    ]
+    resources = [
+      aws_lambda_function.poller.arn, aws_lambda_function.dashboard.arn
+    ]
   }
 }
 
