@@ -115,3 +115,35 @@ resource "aws_iam_role_policy" "lambda" {
   role   = aws_iam_role.lambda.id
   policy = data.aws_iam_policy_document.lambda.json
 }
+
+# ============== CI/CD ==============
+resource "aws_iam_user" "ci" {
+  name = "${var.project_name}-ci"
+}
+
+data "aws_iam_policy_document" "ci" {
+  statement {
+    sid       = "AllowECRLogin"
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+  statement {
+    sid    = "AllowECRPushPoller"
+    effect = "Allow"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage"
+    ]
+    resources = [aws_ecr_repository.poller.arn]
+  }
+}
+
+resource "aws_iam_user_policy" "ci" {
+  name   = "${var.project_name}-CIAccess"
+  user   = aws_iam_user.ci.name
+  policy = data.aws_iam_policy_document.ci.json
+}
