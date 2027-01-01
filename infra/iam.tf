@@ -116,6 +116,59 @@ resource "aws_iam_role_policy" "lambda" {
   policy = data.aws_iam_policy_document.lambda.json
 }
 
+# ============== Poller Lambda ==============
+data "aws_iam_policy_document" "poller_lambda" {
+  statement {
+    sid    = "AllowLambdaWriteDynamoDB"
+    effect = "Allow"
+    actions = [
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:GetItem"
+    ]
+    resources = [aws_dynamodb_table.quotas.arn]
+  }
+  statement {
+    sid    = "AllowLambdaSessionsParameterAccess"
+    effect = "Allow"
+    actions = [
+      "ssm:GetParameter",
+      "ssm:PutParameter",
+      "ssm:GetParametersByPath"
+    ]
+    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.this.account_id}:parameter/${var.project_name}/sessions/*"]
+  }
+  statement {
+    sid    = "AllowLambdaWebhookParameterAccess"
+    effect = "Allow"
+    actions = [
+      "ssm:GetParameter",
+      "ssm:GetParametersByPath"
+    ]
+    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.this.account_id}:parameter/${var.project_name}/webhooks/*"]
+  }
+  statement {
+    sid    = "AllowLambdaWriteLogs"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents"
+    ]
+    resources = ["${aws_cloudwatch_log_group.poller_lambda.arn}:*"]
+  }
+}
+
+resource "aws_iam_role" "poller_lambda" {
+  name               = "${var.project_name}-poller-lambda"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+resource "aws_iam_role_policy" "poller_lambda" {
+  name   = "${var.project_name}-PollerLambdaAccess"
+  role   = aws_iam_role.poller_lambda.id
+  policy = data.aws_iam_policy_document.poller_lambda.json
+}
+
 # ============== CI/CD ==============
 resource "aws_iam_user" "ci" {
   name = "${var.project_name}-ci"
@@ -132,6 +185,7 @@ data "aws_iam_policy_document" "ci" {
     sid    = "AllowECRPushPoller"
     effect = "Allow"
     actions = [
+      "ecr:BatchGetImage",
       "ecr:BatchCheckLayerAvailability",
       "ecr:InitiateLayerUpload",
       "ecr:UploadLayerPart",

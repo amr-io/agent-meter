@@ -9,6 +9,10 @@ resource "aws_cloudwatch_log_group" "dashboard_lambda" {
   name              = "/aws/lambda/${var.project_name}-dashboard"
   retention_in_days = 14
 }
+resource "aws_cloudwatch_log_group" "poller_lambda" {
+  name              = "/aws/lambda/${var.project_name}-poller"
+  retention_in_days = 14
+}
 
 resource "aws_lambda_function" "dashboard" {
   function_name = "${var.project_name}-dashboard"
@@ -37,4 +41,35 @@ resource "aws_lambda_function" "dashboard" {
 resource "aws_lambda_function_url" "dashboard" {
   function_name      = aws_lambda_function.dashboard.function_name
   authorization_type = "NONE"
+}
+
+resource "aws_lambda_function" "poller" {
+  function_name = "${var.project_name}-poller"
+  role          = aws_iam_role.poller_lambda.arn
+  package_type  = "Image"
+  image_uri     = "${aws_ecr_repository.poller.repository_url}:latest"
+  architectures = ["arm64"]
+
+  timeout     = 240
+  memory_size = 1024
+
+  logging_config {
+    log_format            = "JSON"
+    application_log_level = "INFO"
+    system_log_level      = "WARN"
+  }
+
+  environment {
+    variables = {
+      TABLE_NAME      = aws_dynamodb_table.quotas.name
+      SESSIONS_PREFIX = "/${var.project_name}/sessions/agy"
+      WEBHOOK_PARAM   = "/${var.project_name}/webhooks/discord" # Console-Managed
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [image_uri]
+  }
+
+  depends_on = [aws_cloudwatch_log_group.poller_lambda]
 }
