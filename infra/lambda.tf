@@ -16,7 +16,7 @@ resource "aws_cloudwatch_log_group" "poller_lambda" {
 
 resource "aws_lambda_function" "dashboard" {
   function_name = "${var.project_name}-dashboard"
-  role          = aws_iam_role.lambda.arn
+  role          = aws_iam_role.dashboard.arn
   runtime       = "python3.14"
   architectures = ["arm64"]
 
@@ -41,6 +41,32 @@ resource "aws_lambda_function" "dashboard" {
 resource "aws_lambda_function_url" "dashboard" {
   function_name      = aws_lambda_function.dashboard.function_name
   authorization_type = "NONE"
+}
+
+resource "aws_scheduler_schedule_group" "this" {
+  name = "${var.project_name}-schedule-group"
+}
+
+resource "aws_scheduler_schedule" "poller" {
+  name        = "${var.project_name}-poller-schedule"
+  description = "Schedule to invoke the poller Lambda function every 30 minutes"
+  group_name  = aws_scheduler_schedule_group.this.name
+
+  schedule_expression = "cron(0/30 * * * ? *)"
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_lambda_function.poller.arn
+    role_arn = aws_iam_role.poller_scheduler.arn
+    retry_policy {
+      maximum_event_age_in_seconds = 600
+      maximum_retry_attempts       = 2
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.poller_scheduler]
 }
 
 resource "aws_lambda_function" "poller" {

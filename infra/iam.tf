@@ -9,9 +9,9 @@ data "aws_iam_policy_document" "lambda_assume_role" {
     }
   }
 }
-# ============== Dashboard Lambda ==============
 
-data "aws_iam_policy_document" "lambda" {
+# ============== Dashboard Lambda ==============
+data "aws_iam_policy_document" "dashboard" {
   statement {
     sid    = "AllowLambdaAccessDynamoDB"
     effect = "Allow"
@@ -38,15 +38,15 @@ data "aws_iam_policy_document" "lambda" {
   }
 }
 
-resource "aws_iam_role" "lambda" {
-  name               = "${var.project_name}-lambda"
+resource "aws_iam_role" "dashboard" {
+  name               = "${var.project_name}-dashboard"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
 
-resource "aws_iam_role_policy" "lambda" {
-  name   = "${var.project_name}-LambdaAccess"
-  role   = aws_iam_role.lambda.id
-  policy = data.aws_iam_policy_document.lambda.json
+resource "aws_iam_role_policy" "dashboard" {
+  name   = "${var.project_name}-DashboardLambdaAccess"
+  role   = aws_iam_role.dashboard.id
+  policy = data.aws_iam_policy_document.dashboard.json
 }
 
 # ============== Poller Lambda ==============
@@ -100,6 +100,39 @@ resource "aws_iam_role_policy" "poller_lambda" {
   name   = "${var.project_name}-PollerLambdaAccess"
   role   = aws_iam_role.poller_lambda.id
   policy = data.aws_iam_policy_document.poller_lambda.json
+}
+
+# ============== EventBridge Scheduler ==============
+data "aws_iam_policy_document" "scheduler_assume_role" {
+  statement {
+    sid     = "AllowSchedulerAssumeRole"
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["scheduler.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "poller_scheduler" {
+  statement {
+    sid       = "AllowLambdaInvoke"
+    effect    = "Allow"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.poller.arn]
+  }
+}
+
+resource "aws_iam_role" "poller_scheduler" {
+  name               = "${var.project_name}-scheduler"
+  assume_role_policy = data.aws_iam_policy_document.scheduler_assume_role.json
+}
+
+resource "aws_iam_role_policy" "poller_scheduler" {
+  name   = "${var.project_name}-SchedulerAccess"
+  policy = data.aws_iam_policy_document.poller_scheduler.json
+  role   = aws_iam_role.poller_scheduler.id
 }
 
 # ============== CI/CD ==============
