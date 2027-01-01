@@ -22,7 +22,7 @@ class Config:
                 "WEBHOOK_PARAM", "/agent-meter/webhooks/discord"),
             table_name=os.getenv("TABLE_NAME", "agent-meter-quotas"),
             hist_ttl_days=int(os.getenv("HIST_TTL_DAYS", "30")),
-            agy_timeout_s=int(os.getenv("AGY_TIMEOUT_S", "30")),
+            agy_timeout_s=int(os.getenv("AGY_TIMEOUT_S", "60")),
         )
 
 
