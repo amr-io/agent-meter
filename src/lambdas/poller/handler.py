@@ -74,6 +74,10 @@ def poll_all(session: boto3.Session, cfg: Config | None = None) -> dict:
         t_agy = time.perf_counter()
         # Poll account usage via agy CLI
         result = agy.poll_usage(agy_bin, acc.token_raw, cfg.agy_timeout_s)
+        if not result.ok and result.transient:
+            log.warning("Transient agy failure (rc=%d). Retrying once...",
+                        result.returncode, extra={"event": "account_retry"})
+            result = agy.poll_usage(agy_bin, acc.token_raw, cfg.agy_timeout_s)
         # Time taken by polling an account usage
         agy_s = round(time.perf_counter() - t_agy, 3)
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
