@@ -27,6 +27,12 @@ resource "aws_lambda_function" "dashboard" {
   timeout     = 10
   memory_size = 128
 
+  logging_config {
+    log_format            = "JSON"
+    application_log_level = "INFO"
+    system_log_level      = "WARN"
+  }
+
   environment {
     variables = {
       TABLE_NAME           = aws_dynamodb_table.quotas.name

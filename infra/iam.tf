@@ -36,6 +36,12 @@ data "aws_iam_policy_document" "dashboard" {
     actions   = ["ssm:GetParameter"]
     resources = [aws_ssm_parameter.dashboard_token.arn]
   }
+  statement {
+    sid       = "AllowLambdaInvokePoller"
+    effect    = "Allow"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.poller.arn]
+  }
 }
 
 resource "aws_iam_role" "dashboard" {
