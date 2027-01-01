@@ -132,6 +132,7 @@ data "aws_iam_policy_document" "cicd" {
     effect = "Allow"
     actions = [
       "lambda:GetFunctionConfiguration",
+      "lambda:UpdateFunctionConfiguration",
       "lambda:UpdateFunctionCode",
       "lambda:GetFunction"
     ]
