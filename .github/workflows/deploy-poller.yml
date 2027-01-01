@@ -5,11 +5,10 @@ on:
     branches: [main]
     paths:
       - "src/lambdas/poller/**"
-      - ".github/workflows/deploy-poller.yml"
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow}}-${{github.ref}}
+  group: ${{ github.workflow }}-${{github.ref}}
   cancel-in-progress: false
 
 permissions:
@@ -24,7 +23,7 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-region: eu-north-1
+          aws-region: ${{ vars.AWS_REGION }}
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       - name: Login to Amazon ECR
@@ -45,3 +44,9 @@ jobs:
             ${{ steps.login-ecr.outputs.registry }}/agent-meter-poller:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Update Poller Lambda
+        uses: aws-actions/aws-lambda-deploy@v1.1.0
+        with:
+          function-name: agent-meter-poller
+          package-type: Image
+          image-uri: ${{ steps.login-ecr.outputs.registry }}/agent-meter-poller:${{ github.sha }}
