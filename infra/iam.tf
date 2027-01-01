@@ -103,11 +103,11 @@ resource "aws_iam_role_policy" "poller_lambda" {
 }
 
 # ============== CI/CD ==============
-resource "aws_iam_user" "ci" {
-  name = "${var.project_name}-ci"
+resource "aws_iam_user" "cicd" {
+  name = "${var.project_name}-cicd"
 }
 
-data "aws_iam_policy_document" "ci" {
+data "aws_iam_policy_document" "cicd" {
   statement {
     sid       = "AllowECRLogin"
     effect    = "Allow"
@@ -128,7 +128,7 @@ data "aws_iam_policy_document" "ci" {
     resources = [aws_ecr_repository.poller.arn]
   }
   statement {
-    sid    = "AllowDeployPollerLambda"
+    sid    = "AllowDeployLambda"
     effect = "Allow"
     actions = [
       "lambda:GetFunctionConfiguration",
@@ -141,8 +141,8 @@ data "aws_iam_policy_document" "ci" {
   }
 }
 
-resource "aws_iam_user_policy" "ci" {
-  name   = "${var.project_name}-CIAccess"
-  user   = aws_iam_user.ci.name
-  policy = data.aws_iam_policy_document.ci.json
+resource "aws_iam_user_policy" "cicd" {
+  name   = "${var.project_name}-CICDAccess"
+  user   = aws_iam_user.cicd.name
+  policy = data.aws_iam_policy_document.cicd.json
 }

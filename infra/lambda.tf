@@ -51,7 +51,7 @@ resource "aws_lambda_function" "poller" {
   architectures = ["arm64"]
 
   timeout     = 240
-  memory_size = 1024
+  memory_size = 512
 
   logging_config {
     log_format            = "JSON"
